@@ -1,0 +1,7 @@
+services:
+  bolikhata:
+    build: .
+    container_name: bolikhata-voice-ledger
+    ports:
+      - "8080:80"
+    restart: unless-stopped
