@@ -2,6 +2,11 @@
 
 # BoliKhata — Voice-First Udhaar & Billing Assistant for India
 
+🔴 **Live Demo:** [https://vercel.app](https://vercel.app)
+
+
+# BoliKhata — Voice-First Udhaar & Billing Assistant for India
+
 BoliKhata is a voice-first digital ledger built for neighborhood *kirana* store owners and local vendors across Tier 1, Tier 2, and Tier 3 towns in India. Instead of typing in English or navigating complex accounting menus during rush hours, shopkeepers speak naturally in Hindi, Hinglish, or Indian English to record customer credit (*udhaar*), log cash payments, hear spoken confirmations, and send WhatsApp payment reminders.
 
 ## Quick Start (One Command via Docker)
