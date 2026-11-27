@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BoliKhata — Voice-First Kirana Ledger</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">BK</div>
+      <div>
+        <h1>BoliKhata <span class="hindi-tag">बोलिखाता</span></h1>
+        <p class="subtitle">Voice-First Udhaar &amp; Billing Assistant for India</p>
+      </div>
+    </div>
+    <div class="header-controls">
+      <select id="langSelect" aria-label="Voice Language">
+        <option value="hi-IN">Hinglish / Hindi (hi-IN)</option>
+        <option value="en-IN">Indian English (en-IN)</option>
+      </select>
+      <button id="toggleTtsBtn" class="btn-outline" title="Toggle Voice Readback">
+        🔊 Voice Reply: ON
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: Voice Command Center -->
+    <section class="card voice-panel">
+      <div class="panel-header">
+        <h2>Speak Transaction</h2>
+        <span id="statusBadge" class="badge idle">Ready to Listen</span>
+      </div>
+
+      <div class="mic-stage">
+        <button id="micBtn" class="mic-btn" aria-label="Tap to speak">
+          <span class="mic-icon">🎙️</span>
+          <span id="micLabel">Bolo (Tap to Speak)</span>
+        </button>
+        <div id="waveform" class="waveform" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <p class="hint">
+          Say things like: <strong>"Ramesh ke khate mein do kilo chini aur ek packet chai add karo"</strong>
+          or <strong>"Suresh ne 500 rupaye jama kiye"</strong>
+        </p>
+      </div>
+
+      <!-- Live Transcript & Clarification Box -->
+      <div class="transcript-box">
+        <label for="transcriptInput">Heard Speech (Editable fallback for noisy counters):</label>
+        <div class="transcript-row">
+          <input
+            type="text"
+            id="transcriptInput"
+            placeholder="Tap mic to speak or type/edit Hinglish command..."
+          />
+          <button id="parseBtn" class="btn-primary">Process</button>
+        </div>
+        <p id="assistantReply" class="assistant-reply">
+          Namaste! Mic dabaiye aur customer ka udhaar ya payment boliye.
+        </p>
+      </div>
+
+      <!-- Pending Confirmation Receipt -->
+      <div id="confirmCard" class="confirm-card hidden">
+        <div class="confirm-header">
+          <h3 id="confirmTitle">Confirm Entry</h3>
+          <span id="confirmType" class="pill credit">UDHAAR</span>
+        </div>
+        <div id="confirmDetails" class="confirm-details"></div>
+        <div class="confirm-actions">
+          <button id="confirmYesBtn" class="btn-success">✓ Haan, Confirm (Save)</button>
+          <button id="confirmNoBtn" class="btn-danger">✕ Ruko, Galat Hai</button>
+        </div>
+      </div>
+
+      <!-- One-Tap Demo Phrases (Works without mic too) -->
+      <div class="quick-demos">
+        <p class="demo-label">Try Sample Voice Commands (No Mic Needed):</p>
+        <div class="chip-grid">
+          <button class="chip" data-cmd="Ramesh ke khate mein do kilo chini aur ek packet chai add karo">
+            + Ramesh: 2kg chini, 1 chai
+          </button>
+          <button class="chip" data-cmd="Priya ke naam paanch kilo aata aur do liter tel likh do">
+            + Priya: 5kg aata, 2L tel
+          </button>
+          <button class="chip" data-cmd="Ramesh ne 200 rupaye jama kiye">
+            ₹ Ramesh paid ₹200
+          </button>
+          <button class="chip" data-cmd="Suresh ke khate mein aadha kilo dal add karo">
+            + Suresh: 0.5kg dal
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Udhaar Ledger & Catalog -->
+    <section class="right-column">
+      <!-- Summary Metrics -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <span class="stat-label">Total Pending Udhaar</span>
+          <strong id="totalUdhaarStat" class="stat-value red">₹0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Active Customers</span>
+          <strong id="customerCountStat" class="stat-value">0</strong>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Voice Entries Today</span>
+          <strong id="txCountStat" class="stat-value green">0</strong>
+        </div>
+      </div>
+
+      <!-- Customer Credit Ledger -->
+      <div class="card">
+        <div class="panel-header">
+          <h2>Live Customer Udhaar Khata</h2>
+          <button id="resetDemoBtn" class="btn-outline small">Reset Demo Data</button>
+        </div>
+        <div id="ledgerList" class="ledger-list"></div>
+      </div>
+
+      <!-- Recent Activity Log -->
+      <div class="card">
+        <div class="panel-header">
+          <h2>Recent Voice Transactions</h2>
+        </div>
+        <ul id="txHistory" class="tx-history"></ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- WhatsApp Reminder Modal -->
+  <div id="waModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-content">
+      <div class="panel-header">
+        <h3>WhatsApp Payment Reminder</h3>
+        <button id="closeModalBtn" class="btn-outline small">✕</button>
+      </div>
+      <textarea id="waMessageText" rows="6" readonly></textarea>
+      <div class="modal-actions">
+        <button id="copyWaBtn" class="btn-primary">Copy Message</button>
+        <a id="openWaLink" href="#" target="_blank" rel="noopener" class="btn-success">
+          Open WhatsApp ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
