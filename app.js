@@ -481,13 +481,21 @@ transcriptInput.addEventListener("keydown", (e) => {
 confirmYesBtn.addEventListener("click", commitPendingEntry);
 confirmNoBtn.addEventListener("click", cancelPendingEntry);
 
-document.querySelectorAll(".chip").forEach((chip) => {
+const SAMPLE_COMMANDS = [
+  "Ramesh ke khate mein do kilo chini aur ek packet chai add karo",
+  "Priya ke naam paanch kilo aata aur do liter tel likh do",
+  "Ramesh ne 200 rupaye jama kiye",
+  "Suresh ke khate mein aadha kilo dal add karo"
+];
+
+document.querySelectorAll(".chip").forEach((chip, index) => {
   chip.addEventListener("click", () => {
-    const cmd = chip.getAttribute("data-cmd");
+    const cmd = chip.getAttribute("data-cmd") || SAMPLE_COMMANDS.at(index) || "";
     transcriptInput.value = cmd;
     handleSpokenInput(cmd);
   });
 });
+
 
 resetDemoBtn.addEventListener("click", () => {
   customers = structuredClone(INITIAL_CUSTOMERS);
