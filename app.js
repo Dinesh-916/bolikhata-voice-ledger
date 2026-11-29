@@ -186,15 +186,15 @@ function parseVoiceCommand(rawText) {
     }
   }
 
-  // Extract Customer Name (Word before "ke khate", "ne", "ka" or first word)
+  // Extract Customer Name using .at(1) and .at(0)
   let customerName = null;
   const namePattern = /^([a-zA-Z]+)\s+(?:ke|ka|ki|ne|account|khate)/i;
   const match = clean.match(namePattern);
-  if (match && match[1]) {
-    customerName = capitalize(match[1]);
+  if (match && match.at(1)) {
+    customerName = capitalize(match.at(1));
   } else {
     const words = clean.split(/\s+/);
-    const firstWord = words[0] ? words[0].replace(/[^a-zA-Z]/g, "") : "";
+    const firstWord = words.at(0) ? words.at(0).replace(/[^a-zA-Z]/g, "") : "";
     if (firstWord && firstWord.length > 2 && !["add", "give", "ek", "do"].includes(firstWord.toLowerCase())) {
       customerName = capitalize(firstWord);
     }
@@ -208,7 +208,7 @@ function parseVoiceCommand(rawText) {
   const isPayment = /\b(jama|paid|diye|diya|payment|received|wapas)\b/.test(lower);
   if (isPayment) {
     const amountMatch = lower.match(/(\d+(?:\.\d+)?)/);
-    const amount = amountMatch ? parseFloat(amountMatch[1]) : 0;
+    const amount = amountMatch && amountMatch.at(1) ? parseFloat(amountMatch.at(1)) : 0;
     if (!amount || amount <= 0) {
       return { error: `${customerName} ne kitne rupaye jama kiye? Kripya amount bolein.` };
     }
@@ -231,7 +231,7 @@ function parseVoiceCommand(rawText) {
       if (idx !== -1) {
         let qty = 1;
         for (let offset = 1; offset <= 2; offset++) {
-          const prev = tokens[idx - offset];
+          const prev = tokens.at(idx - offset);
           if (!prev) continue;
           if (!isNaN(parseFloat(prev))) {
             qty = parseFloat(prev);
@@ -258,8 +258,8 @@ function parseVoiceCommand(rawText) {
   // Fallback if user spoke a direct rupee amount for credit
   if (parsedItems.length === 0) {
     const directRupees = lower.match(/(\d+)\s*(?:rupaye|rupees|rs)/);
-    if (directRupees && directRupees[1]) {
-      const amt = parseInt(directRupees[1], 10);
+    if (directRupees && directRupees.at(1)) {
+      const amt = parseInt(directRupees.at(1), 10);
       return {
         intent: "credit",
         customer: customerName,
@@ -282,6 +282,7 @@ function parseVoiceCommand(rawText) {
     summary
   };
 }
+
 
 function handleSpokenInput(text) {
   statusBadge.textContent = "Processing";
