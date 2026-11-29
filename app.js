@@ -185,14 +185,15 @@ function parseVoiceCommand(rawText) {
     }
   }
 
-  // Extract Customer Name (First capitalized word or word before "ke khate", "ne", "ka")
+  // Extract Customer Name (Word before "ke khate", "ne", "ka" or first word)
   let customerName = null;
   const namePattern = /^([a-zA-Z]+)\s+(?:ke|ka|ki|ne|account|khate)/i;
   const match = clean.match(namePattern);
   if (match && match[1]) {
     customerName = capitalize(match[1]);
   } else {
-    const firstWord = clean.split(/\s+/)[0].replace(/[^a-zA-Z]/g, "");
+    const words = clean.split(/\s+/);
+    const firstWord = words[0] ? words[0].replace(/[^a-zA-Z]/g, "") : "";
     if (firstWord && firstWord.length > 2 && !["add", "give", "ek", "do"].includes(firstWord.toLowerCase())) {
       customerName = capitalize(firstWord);
     }
@@ -227,7 +228,6 @@ function parseVoiceCommand(rawText) {
     for (const key of product.keys) {
       const idx = tokens.indexOf(key);
       if (idx !== -1) {
-        // Look up to 2 tokens before the item name for quantity
         let qty = 1;
         for (let offset = 1; offset <= 2; offset++) {
           const prev = tokens[idx - offset];
@@ -257,7 +257,7 @@ function parseVoiceCommand(rawText) {
   // Fallback if user spoke a direct rupee amount for credit
   if (parsedItems.length === 0) {
     const directRupees = lower.match(/(\d+)\s*(?:rupaye|rupees|rs)/);
-    if (directRupees) {
+    if (directRupees && directRupees[1]) {
       const amt = parseInt(directRupees[1], 10);
       return {
         intent: "credit",
@@ -276,239 +276,202 @@ function parseVoiceCommand(rawText) {
   return {
     intent: "credit",
     customer: customerName,
-    items: parsedItems,
-    amount: totalAmount,
-    summary
-  };
+items: parsedItems,
+amount: totalAmount,
+summary
+};
 }
-
 function handleSpokenInput(text) {
-  statusBadge.textContent = "Processing";
-  statusBadge.className = "badge processing";
-
-  const result = parseVoiceCommand(text);
-
-  statusBadge.textContent = "Ready to Listen";
-  statusBadge.className = "badge idle";
-
-  if (result.intent === "confirm_pending") {
-    commitPendingEntry();
-    return;
-  }
-
-  if (result.intent === "cancel_pending") {
-    cancelPendingEntry();
-    return;
-  }
-
-  if (result.error) {
-    setReply(result.error, true);
-    return;
-  }
-
-  // Stage entry for voice or tap confirmation
-  pendingEntry = result;
-  showConfirmCard(result);
-
-  if (result.intent === "credit") {
-    setReply(
-      `${result.customer} ke khate mein ${result.summary}, total ${result.amount} rupaye jod diye gaye hain. Confirm karein?`
-    );
-  } else {
-    setReply(
-      `${result.customer} ke khate se ${result.amount} rupaye payment minus karein? Confirm karein?`
-    );
-  }
+statusBadge.textContent = "Processing";
+statusBadge.className = "badge processing";
+const result = parseVoiceCommand(text);
+statusBadge.textContent = "Ready to Listen";
+statusBadge.className = "badge idle";
+if (result.intent === "confirm_pending") {
+commitPendingEntry();
+return;
 }
-
+if (result.intent === "cancel_pending") {
+cancelPendingEntry();
+return;
+}
+if (result.error) {
+setReply(result.error, true);
+return;
+}
+// Stage entry for voice or tap confirmation
+pendingEntry = result;
+showConfirmCard(result);
+if (result.intent === "credit") {
+setReply(
+${result.customer} ke khate mein ${result.summary}, total ${result.amount} rupaye jod diye gaye hain. Confirm karein?
+);
+} else {
+setReply(
+${result.customer} ke khate se ${result.amount} rupaye payment minus karein? Confirm karein?
+);
+}
+}
 function showConfirmCard(entry) {
-  confirmCard.classList.remove("hidden");
-  confirmTitle.textContent = `Customer: ${entry.customer}`;
-  if (entry.intent === "credit") {
-    confirmType.textContent = `+₹${entry.amount} UDHAAR`;
-    confirmType.className = "pill credit";
-    confirmDetails.innerHTML = entry.items
-      .map((item) => `<div>• <strong>${item.name}</strong> — ${item.qty} ${item.unit} = <strong>₹${item.lineTotal}</strong></div>`)
-      .join("");
-  } else {
-    confirmType.textContent = `-₹${entry.amount} PAYMENT`;
-    confirmType.className = "pill payment";
-    confirmDetails.innerHTML = `<div>• Cash / UPI Payment Received: <strong>₹${entry.amount}</strong></div>`;
-  }
+confirmCard.classList.remove("hidden");
+confirmTitle.textContent = Customer: ${entry.customer};
+if (entry.intent === "credit") {
+confirmType.textContent = +₹${entry.amount} UDHAAR;
+confirmType.className = "pill credit";
+confirmDetails.innerHTML = entry.items
+.map((item) => <div>• <strong>${item.name}</strong> — ${item.qty} ${item.unit} = <strong>₹${item.lineTotal}</strong></div>)
+.join("");
+} else {
+confirmType.textContent = -₹${entry.amount} PAYMENT;
+confirmType.className = "pill payment";
+confirmDetails.innerHTML = <div>• Cash / UPI Payment Received: <strong>₹${entry.amount}</strong></div>;
 }
-
+}
 function commitPendingEntry() {
-  if (!pendingEntry) return;
-  const { customer, intent, amount, summary } = pendingEntry;
-
-  if (!customers[customer]) {
-    customers[customer] = {
-      name: customer,
-      balance: 0,
-      lastItems: "New Account",
-      updatedAt: "Just now"
-    };
-  }
-
-  if (intent === "credit") {
-    customers[customer].balance += amount;
-    customers[customer].lastItems = summary;
-  } else {
-    customers[customer].balance = Math.max(0, customers[customer].balance - amount);
-    customers[customer].lastItems = `Paid ₹${amount}`;
-  }
-  customers[customer].updatedAt = "Just now";
-
-  const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-  const historyLabel =
-    intent === "credit"
-      ? `${customer}: +₹${amount} (${summary})`
-      : `${customer}: Paid ₹${amount}`;
-
-  history.unshift({ text: historyLabel, time: timeStr, type: intent });
-  saveState();
-  renderAll();
-
-  confirmCard.classList.add("hidden");
-  transcriptInput.value = "";
-  setReply(`Done! ${customer} ka naya balance ₹${customers[customer].balance} save ho gaya hai.`);
-  pendingEntry = null;
+if (!pendingEntry) return;
+const { customer, intent, amount, summary } = pendingEntry;
+if (!customers[customer]) {
+customers[customer] = {
+name: customer,
+balance: 0,
+lastItems: "New Account",
+updatedAt: "Just now"
+};
 }
-
+if (intent === "credit") {
+customers[customer].balance += amount;
+customers[customer].lastItems = summary;
+} else {
+customers[customer].balance = Math.max(0, customers[customer].balance - amount);
+customers[customer].lastItems = Paid ₹${amount};
+}
+customers[customer].updatedAt = "Just now";
+const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const historyLabel =
+intent === "credit"
+? ${customer}: +₹${amount} (${summary})
+: ${customer}: Paid ₹${amount};
+history.unshift({ text: historyLabel, time: timeStr, type: intent });
+saveState();
+renderAll();
+confirmCard.classList.add("hidden");
+transcriptInput.value = "";
+setReply(Done! ${customer} ka naya balance ₹${customers[customer].balance} save ho gaya hai.);
+pendingEntry = null;
+}
 function cancelPendingEntry() {
-  pendingEntry = null;
-  confirmCard.classList.add("hidden");
-  transcriptInput.value = "";
-  setReply("Entry cancel kar di gayi hai. Naya command bolein.", true);
+pendingEntry = null;
+confirmCard.classList.add("hidden");
+transcriptInput.value = "";
+setReply("Entry cancel kar di gayi hai. Naya command bolein.", true);
 }
-
 // Render Ledger & Statistics
 function renderAll() {
-  const customerArray = Object.values(customers);
-  let totalUdhaar = 0;
+const customerArray = Object.values(customers);
+let totalUdhaar = 0;
+ledgerList.innerHTML = "";
+customerArray.forEach((cust) => {
+totalUdhaar += cust.balance;
+const item = document.createElement("div");
+item.className = "ledger-item";
+item.innerHTML = `
 
-  ledgerList.innerHTML = "";
-  customerArray.forEach((cust) => {
-    totalUdhaar += cust.balance;
-    const item = document.createElement("div");
-    item.className = "ledger-item";
-    item.innerHTML = `
-      <div class="ledger-info">
-        <h4>${cust.name}</h4>
-        <p>${cust.lastItems} • <em>${cust.updatedAt}</em></p>
-      </div>
-      <div class="ledger-right">
-        <span class="balance ${cust.balance === 0 ? "clear" : ""}">₹${cust.balance}</span>
-        <button class="btn-outline small" onclick="openWhatsAppModal('${cust.name}')">
-          WhatsApp
-        </button>
-      </div>
-    `;
-    ledgerList.appendChild(item);
-  });
+${cust.name}
+\({cust.lastItems} • <em>\){cust.updatedAt}
+<span class="balance ${cust.balance === 0 ? "clear" : ""}">₹${cust.balance}
 
-  txHistory.innerHTML = history
-    .slice(0, 8)
-    .map((h) => `<li><span>${h.text}</span><strong>${h.time}</strong></li>`)
-    .join("");
+WhatsApp
 
-  totalUdhaarStat.textContent = `₹${totalUdhaar}`;
-  customerCountStat.textContent = customerArray.length;
-  txCountStat.textContent = history.length;
+
+`;
+ledgerList.appendChild(item);
+});
+txHistory.innerHTML = history
+.slice(0, 8)
+.map((h) => <li><span>${h.text}</span><strong>${h.time}</strong></li>)
+.join("");
+totalUdhaarStat.textContent = ₹${totalUdhaar};
+customerCountStat.textContent = customerArray.length;
+txCountStat.textContent = history.length;
 }
-
 function saveState() {
-  localStorage.setItem("bolikhata_customers", JSON.stringify(customers));
-  localStorage.setItem("bolikhata_history", JSON.stringify(history));
+localStorage.setItem("bolikhata_customers", JSON.stringify(customers));
+localStorage.setItem("bolikhata_history", JSON.stringify(history));
 }
-
 function capitalize(str) {
-  return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
+return str.charAt(0).toUpperCase() + str.slice(1).toLowerCase();
 }
-
 // WhatsApp Payment Reminder Modal
 window.openWhatsAppModal = function (customerName) {
-  const cust = customers[customerName];
-  if (!cust) return;
-  const msg =
-    `Namaste ${cust.name} ji,\n` +
-    `Aapka total pending kirana udhaar balance ₹${cust.balance} hai.\n` +
-    `Last entry: ${cust.lastItems}.\n` +
-    `Kripya UPI ya cash se jald payment karein. Dhanyavaad!\n` +
-    `— Sent via BoliKhata Voice Ledger`;
-
-  waMessageText.value = msg;
-  openWaLink.href = `https://wa.me/?text=${encodeURIComponent(msg)}`;
-  waModal.classList.remove("hidden");
+const cust = customers[customerName];
+if (!cust) return;
+const msg =
+Namaste ${cust.name} ji,\n +
+Aapka total pending kirana udhaar balance ₹${cust.balance} hai.\n +
+Last entry: ${cust.lastItems}.\n +
+Kripya UPI ya cash se jald payment karein. Dhanyavaad!\n +
+— Sent via BoliKhata Voice Ledger;
+waMessageText.value = msg;
+openWaLink.href = https://wa.me{encodeURIComponent(msg)};
+waModal.classList.remove("hidden");
 };
-
 // Event Listeners
 micBtn.addEventListener("click", () => {
-  if (!recognition) {
-    initSpeechRecognition();
-  }
-  if (!recognition) return;
-  if (isListening) {
-    recognition.stop();
-  } else {
-    transcriptInput.value = "";
-    recognition.lang = langSelect.value;
-    recognition.start();
-  }
+if (!recognition) {
+initSpeechRecognition();
+}
+if (!recognition) return;
+if (isListening) {
+recognition.stop();
+} else {
+transcriptInput.value = "";
+recognition.lang = langSelect.value;
+recognition.start();
+}
 });
-
 langSelect.addEventListener("change", () => {
-  if (recognition) recognition.lang = langSelect.value;
+if (recognition) recognition.lang = langSelect.value;
 });
-
 toggleTtsBtn.addEventListener("click", () => {
-  ttsEnabled = !ttsEnabled;
-  toggleTtsBtn.textContent = ttsEnabled ? "🔊 Voice Reply: ON" : "🔇 Voice Reply: OFF";
+ttsEnabled = !ttsEnabled;
+toggleTtsBtn.textContent = ttsEnabled ? "🔊 Voice Reply: ON" : "🔇 Voice Reply: OFF";
 });
-
 parseBtn.addEventListener("click", () => {
-  const text = transcriptInput.value.trim();
-  if (text) handleSpokenInput(text);
+const text = transcriptInput.value.trim();
+if (text) handleSpokenInput(text);
 });
-
 transcriptInput.addEventListener("keydown", (e) => {
-  if (e.key === "Enter") {
-    const text = transcriptInput.value.trim();
-    if (text) handleSpokenInput(text);
-  }
+if (e.key === "Enter") {
+const text = transcriptInput.value.trim();
+if (text) handleSpokenInput(text);
+}
 });
-
 confirmYesBtn.addEventListener("click", commitPendingEntry);
 confirmNoBtn.addEventListener("click", cancelPendingEntry);
-
 document.querySelectorAll(".chip").forEach((chip) => {
-  chip.addEventListener("click", () => {
-    const cmd = chip.getAttribute("data-cmd");
-    transcriptInput.value = cmd;
-    handleSpokenInput(cmd);
-  });
+chip.addEventListener("click", () => {
+const cmd = chip.getAttribute("data-cmd");
+transcriptInput.value = cmd;
+handleSpokenInput(cmd);
 });
-
+});
 resetDemoBtn.addEventListener("click", () => {
-  customers = structuredClone(INITIAL_CUSTOMERS);
-  history = structuredClone(INITIAL_HISTORY);
-  pendingEntry = null;
-  confirmCard.classList.add("hidden");
-  saveState();
-  renderAll();
-  setReply("Demo data reset ho gaya hai.");
+customers = structuredClone(INITIAL_CUSTOMERS);
+history = structuredClone(INITIAL_HISTORY);
+pendingEntry = null;
+confirmCard.classList.add("hidden");
+saveState();
+renderAll();
+setReply("Demo data reset ho gaya hai.");
 });
-
 copyWaBtn.addEventListener("click", () => {
-  navigator.clipboard.writeText(waMessageText.value);
-  copyWaBtn.textContent = "Copied ✓";
-  setTimeout(() => (copyWaBtn.textContent = "Copy Message"), 1500);
+navigator.clipboard.writeText(waMessageText.value);
+copyWaBtn.textContent = "Copied ✓";
+setTimeout(() => (copyWaBtn.textContent = "Copy Message"), 1500);
 });
-
 closeModalBtn.addEventListener("click", () => {
-  waModal.classList.add("hidden");
+waModal.classList.add("hidden");
 });
-
 // Boot App
 initSpeechRecognition();
 renderAll();
