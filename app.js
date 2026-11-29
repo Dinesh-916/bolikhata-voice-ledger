@@ -123,13 +123,14 @@ function initSpeechRecognition() {
     statusBadge.className = "badge listening";
   };
 
-  recognition.onresult = (event) => {
+    recognition.onresult = (event) => {
     let transcript = "";
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      transcript += event.results[i].transcript;
+      transcript += event.results[i][0].transcript;
     }
     transcriptInput.value = transcript;
   };
+
 
   recognition.onerror = (event) => {
     stopListeningUI();
