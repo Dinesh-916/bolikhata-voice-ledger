@@ -17,7 +17,15 @@ const GROCERY_CATALOG = [
   { keys: ["biscuit", "biskut", "parle", "बिस्किट"], name: "Biscuit Pack", unit: "packet", price: 20 },
   { keys: ["sabun", "soap", "साबुन"], name: "Bath Soap", unit: "piece", price: 35 },
   { keys: ["masala", "haldi", "mirchi", "मसाला", "हल्दी"], name: "Spice Pack", unit: "packet", price: 50 },
-  { keys: ["anda", "ande", "egg", "eggs", "अंडा", "अंडे"], name: "Eggs", unit: "piece", price: 7 }
+  { keys: ["anda", "ande", "egg", "eggs", "अंडा", "अंडे"], name: "Eggs", unit: "piece", price: 7 },
+  { keys: ["imli", "imali", "tamarind", "इमली"], name: "Imli (Tamarind)", unit: "kg", price: 140 },
+  { keys: ["besan", "gram flour", "बेसन"], name: "Besan (Gram Flour)", unit: "kg", price: 85 },
+  { keys: ["jeera", "cumin", "जीरा"], name: "Jeera (Cumin)", unit: "packet", price: 60 },
+  { keys: ["paneer", "पनीर"], name: "Paneer", unit: "kg", price: 360 },
+  { keys: ["ghee", "घी"], name: "Desi Ghee", unit: "liter", price: 580 },
+  { keys: ["aloo", "potato", "आलू"], name: "Aloo (Potato)", unit: "kg", price: 30 },
+  { keys: ["pyaz", "onion", "प्याज"], name: "Pyaz (Onion)", unit: "kg", price: 35 }
+
 ];
 
 // Spoken Number Dictionary (Devanagari Hindi + Hinglish + English)
