@@ -201,7 +201,23 @@ function normalizeCustomerName(rawName) {
 }
 
 // Parse Both Devanagari Hindi & Roman Hinglish Voice Commands
-function parseVoiceCommand(rawText) {
+function parseVoiceCommand(rawText) :
+  // Detect Payment ("jama", "paid", "diye", "received") vs Udhaar Credit
+  const isPayment = /\b(jama|paid|diye|diya|payment|received|wapas|जमा|दिए|दिया)\b/.test(lower);
+  if (isPayment) {
+    const amountMatch = lower.match(/(\d+(?:\.\d+)?)/);
+    const amount = amountMatch && amountMatch.at(1) ? parseFloat(amountMatch.at(1)) : 0;
+    if (!amount || amount <= 0) {
+      return { error: `${customerName} ne kitne rupaye jama kiye? Kripya amount bolein.` };
+    }
+    return {
+      intent: "payment",
+      customer: customerName,
+      amount,
+      summary: `Cash Payment Received: ₹${amount}`
+    };
+  }
+{
   const clean = (rawText || "").replace(/[।,!?]/g, " ").trim();
   const lower = clean.toLowerCase();
 
