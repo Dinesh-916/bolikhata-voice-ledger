@@ -29,6 +29,7 @@
   <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
 </select>
 
+
       <button id="toggleTtsBtn" class="btn-outline" title="Toggle Voice Readback">
         🔊 Voice Reply: ON
       </button>
@@ -69,7 +70,15 @@
           <button id="parseBtn" class="btn-primary">Process</button>
         </div>
         <p id="assistantReply" class="assistant-reply">
-          Namaste! Mic dabaiye aur customer ka udhaar ya payment boliye.
+          <!-- Detected Language & English-Script Greeting Coach -->
+<div id="langCoachBox" class="lang-coach hidden" style="margin-top:0.75rem; padding:0.85rem; background:#eff6ff; border-left:4px solid #2563eb; border-radius:10px;">
+  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+    <strong id="detectedLangBadge" style="color:#1e40af; font-size:0.92rem;">Detected Language: Hinglish</strong>
+    <span style="font-size:0.75rem; font-weight:600; color:#4b5563;">Greeting Coach (In English)</span>
+  </div>
+  <div id="greetingSuggestionsList" style="font-size:0.86rem; color:#1f2937;"></div>
+</div>
+
         </p>
       </div>
 

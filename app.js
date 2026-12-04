@@ -318,6 +318,95 @@ function parseVoiceCommand(rawText) {
 }
 
 function handleSpokenInput(text) {
+ updateLanguageCoach(text);
+  statusBadge.textContent = "Processing";
+  const GREETING_SUGGESTIONS = {
+  "Kannada": [
+    { phrase: "Namaskara! Nimge enu beku?", meaning: "Hello! What do you need?" },
+    { phrase: "Khatege serisiddene, dhanyavadagalu!", meaning: "Added to your account, thank you!" }
+  ],
+  "Telugu": [
+    { phrase: "Namaskaram! Meeku emi kavali?", meaning: "Hello! What would you like?" },
+    { phrase: "Mee khata lo rasanu, dhanyavadalu!", meaning: "Added to your ledger, thank you!" }
+  ],
+  "Tamil": [
+    { phrase: "Vanakkam! Ungalukku enna venum?", meaning: "Hello! What do you need?" },
+    { phrase: "Kanakku-la serthutten, nandri!", meaning: "Added to your account, thank you!" }
+  ],
+  "Marathi": [
+    { phrase: "Namaskar! Tumhala kay pahije?", meaning: "Hello! What do you need?" },
+    { phrase: "Khatyat lihile aahe, dhanyavad!", meaning: "Written in your ledger, thank you!" }
+  ],
+  "Bengali": [
+    { phrase: "Nomoshkar! Apnar ki lagbe?", meaning: "Hello! What do you need?" },
+    { phrase: "Khata-te likhe niyechi, dhonnobad!", meaning: "Noted in the ledger, thank you!" }
+  ],
+  "Gujarati": [
+    { phrase: "Kem cho! Tamare shu joie che?", meaning: "Hello! What do you need?" },
+    { phrase: "Khatama lakhi lidhu che, aabhar!", meaning: "Added to your account, thank you!" }
+  ],
+  "Malayalam": [
+    { phrase: "Namaskaram! Enthaanu vendathu?", meaning: "Hello! What do you need?" },
+    { phrase: "Kanakku-il cherthittundu, nandi!", meaning: "Added to your account, thank you!" }
+  ],
+  "Punjabi": [
+    { phrase: "Sat Sri Akal! Tuhanu ki chahida hai?", meaning: "Hello! What do you need?" },
+    { phrase: "Khate vich likh ditta hai, dhanvaad!", meaning: "Added to your ledger, thank you!" }
+  ],
+  "Hindi": [
+    { phrase: "Namaste ji! Aapko kya chahiye?", meaning: "Hello! What do you need?" },
+    { phrase: "Khate mein likh diya hai, dhanyavaad!", meaning: "Added to your account, thank you!" }
+  ],
+  "Hinglish": [
+    { phrase: "Namaste ji! Bataiye kya lena hai?", meaning: "Hello! Tell me what you need?" },
+    { phrase: "Entry save ho gayi hai, thank you!", meaning: "Entry saved, thank you!" }
+  ],
+  "Indian English": [
+    { phrase: "Hello! How can I help you today?", meaning: "Warm welcome greeting" },
+    { phrase: "Your ledger is updated, thank you!", meaning: "Polite closing confirmation" }
+  ]
+};
+
+function detectSpokenLanguage(text) {
+  if (/[\u0C80-\u0CFF]/.test(text)) return "Kannada";
+  if (/[\u0C00-\u0C7F]/.test(text)) return "Telugu";
+  if (/[\u0B80-\u0BFF]/.test(text)) return "Tamil";
+  if (/[\u0980-\u09FF]/.test(text)) return "Bengali";
+  if (/[\u0A80-\u0AFF]/.test(text)) return "Gujarati";
+  if (/[\u0D00-\u0D7F]/.test(text)) return "Malayalam";
+  if (/[\u0A00-\u0A7F]/.test(text)) return "Punjabi";
+  if (/[\u0900-\u097F]/.test(text)) {
+    if (/\b(आहे|कसे|किती|साखर|तेल|द्या)\b/.test(text)) return "Marathi";
+    return "Hindi";
+  }
+  if (/\b(kilo|chini|khate|rupaye|jama|aadha|ek|do|hai)\b/i.test(text)) {
+    return "Hinglish";
+  }
+  return "Indian English";
+}
+
+function updateLanguageCoach(text) {
+  const langBox = document.getElementById("langCoachBox");
+  const langBadge = document.getElementById("detectedLangBadge");
+  const listEl = document.getElementById("greetingSuggestionsList");
+  if (!langBox || !langBadge || !listEl) return;
+
+  const detected = detectSpokenLanguage(text);
+  const suggestions = GREETING_SUGGESTIONS[detected] || GREETING_SUGGESTIONS["Hinglish"];
+
+  langBadge.textContent = `Detected Language: ${detected}`;
+  listEl.innerHTML = suggestions
+    .map(
+      (s) =>
+        `<div style="margin-top:0.35rem; display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+          <span>🗣️ <strong>"${s.phrase}"</strong> <em>(${s.meaning})</em></span>
+          <button type="button" class="btn-outline small" onclick="speakReply('${s.phrase.replace(/'/g, "\\'")}')">🔊 Speak</button>
+        </div>`
+    )
+    .join("");
+  langBox.classList.remove("hidden");
+}
+
   statusBadge.textContent = "Processing";
   statusBadge.className = "badge processing";
 
