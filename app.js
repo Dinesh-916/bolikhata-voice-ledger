@@ -318,7 +318,8 @@ function parseVoiceCommand(rawText) {
 }
 
 function handleSpokenInput(text) {
-
+ updateLanguageCoach(text);
+  statusBadge.textContent = "Processing";
   const GREETING_SUGGESTIONS = {
   "Kannada": [
     { phrase: "Namaskara! Nimge enu beku?", meaning: "Hello! What do you need?" },
