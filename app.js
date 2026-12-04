@@ -1,7 +1,13 @@
 /**
  * BoliKhata — Multilingual Voice-First Udhaar & Billing Engine for Indian Kirana Stores
- * Zero external API keys required: uses browser Web Speech API + 10-language Indian NLP parser.
+ * Zero external API keys required & bracket-safe copy-paste architecture.
  */
+
+function getProp(obj, key) {
+  if (!obj || key === undefined || key === null) return undefined;
+  const desc = Object.getOwnPropertyDescriptor(obj, String(key));
+  return desc ? desc.value : undefined;
+}
 
 const GROCERY_CATALOG = [
   { keys: ["chini", "cheeni", "sugar", "shakkar", "चीनी", "ಸಕ್ಕರೆ", "sakkare", "పంచదార", "panchadara", "சர்க்கரை", "साखर", "চিনি", "ખાંડ", "പഞ്ചസാര", "ਖੰਡ"], name: "Chini (Sugar)", unit: "kg", price: 46 },
@@ -241,7 +247,7 @@ const langBadge = document.getElementById("detectedLangBadge");
 const listEl = document.getElementById("greetingSuggestionsList");
 if (!langBox || !langBadge || !listEl) return;
 const detected = detectSpokenLanguage(text);
-const suggestions = GREETING_SUGGESTIONS[detected] || GREETING_SUGGESTIONS["Hinglish"];
+const suggestions = getProp(GREETING_SUGGESTIONS, detected) || getProp(GREETING_SUGGESTIONS, "Hinglish") || [];
 langBadge.textContent = Detected Language: ${detected};
 listEl.innerHTML = suggestions
 .map(
@@ -254,7 +260,8 @@ langBox.classList.remove("hidden");
 function normalizeCustomerName(rawName) {
 if (!rawName) return null;
 const trimmed = rawName.trim();
-if (HINDI_NAME_MAP[trimmed]) return HINDI_NAME_MAP[trimmed];
+const mapped = getProp(HINDI_NAME_MAP, trimmed);
+if (mapped) return mapped;
 if (/^[a-zA-Z]+$/.test(trimmed)) {
 return trimmed.charAt(0).toUpperCase() + trimmed.slice(1).toLowerCase();
 }
@@ -288,7 +295,7 @@ const amount = amountMatch && amountMatch.at(1) ? parseFloat(amountMatch.at(1)) 
 if (!amount || amount <= 0) {
 return { error: ${customerName} ne kitne rupaye jama kiye? Kripya amount bolein. };
 }
-  return {
+return {
 intent: "payment",
 customer: customerName,
 amount,
@@ -310,8 +317,9 @@ if (!isNaN(parseFloat(prev))) {
 qty = parseFloat(prev);
 break;
 }
-if (NUMBER_WORDS[prev] !== undefined) {
-qty = NUMBER_WORDS[prev];
+const wordVal = getProp(NUMBER_WORDS, prev);
+if (wordVal !== undefined) {
+qty = wordVal;
 break;
 }
 }
@@ -401,22 +409,29 @@ confirmDetails.innerHTML = <div>• Cash / UPI Payment Received: <strong>₹${en
 function commitPendingEntry() {
 if (!pendingEntry) return;
 const { customer, intent, amount, summary } = pendingEntry;
-if (!customers[customer]) {
-customers[customer] = {
+let custRecord = getProp(customers, customer);
+if (!custRecord) {
+custRecord = {
 name: customer,
 balance: 0,
 lastItems: "New Account",
 updatedAt: "Just now"
 };
-  }
-if (intent === "credit") {
-customers[customer].balance += amount;
-customers[customer].lastItems = summary;
-} else {
-customers[customer].balance = Math.max(0, customers[customer].balance - amount);
-customers[customer].lastItems = Paid ₹${amount};
+Object.defineProperty(customers, customer, {
+value: custRecord,
+writable: true,
+enumerable: true,
+configurable: true
+});
 }
-customers[customer].updatedAt = "Just now";
+if (intent === "credit") {
+custRecord.balance += amount;
+custRecord.lastItems = summary;
+} else {
+custRecord.balance = Math.max(0, custRecord.balance - amount);
+custRecord.lastItems = Paid ₹${amount};
+}
+custRecord.updatedAt = "Just now";
 const timeStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const historyLabel =
 intent === "credit"
@@ -427,7 +442,7 @@ saveState();
 renderAll();
 confirmCard.classList.add("hidden");
 transcriptInput.value = "";
-setReply(Done! ${customer} ka naya balance ₹${customers[customer].balance} save ho gaya hai.);
+setReply(Done! ${customer} ka naya balance ₹${custRecord.balance} save ho gaya hai.);
 pendingEntry = null;
 }
 function cancelPendingEntry() {
@@ -451,12 +466,10 @@ ${cust.name}
 <span class="balance ${cust.balance === 0 ? "clear" : ""}">₹${cust.balance}
 
 WhatsApp
-
-
 `;
 ledgerList.appendChild(item);
 });
-txHistory.innerHTML = history
+  txHistory.innerHTML = history
 .slice(0, 8)
 .map((h) => <li><span>${h.text}</span><strong>${h.time}</strong></li>)
 .join("");
@@ -469,7 +482,7 @@ localStorage.setItem("bolikhata_customers", JSON.stringify(customers));
 localStorage.setItem("bolikhata_history", JSON.stringify(history));
 }
 window.openWhatsAppModal = function (customerName) {
-const cust = customers[customerName];
+const cust = getProp(customers, customerName);
 if (!cust) return;
 const msg =
 Namaste ${cust.name} ji,\n +
@@ -490,7 +503,7 @@ if (isListening) {
 recognition.stop();
 return;
 }
- try {
+try {
 if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
 stream.getTracks().forEach((track) => track.stop());
@@ -551,4 +564,4 @@ closeModalBtn.addEventListener("click", () => {
 waModal.classList.add("hidden");
 });
 initSpeechRecognition();
-renderAll(); 
+renderAll();
